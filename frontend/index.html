@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="description" content="Exercise Tracker - Log your workouts set by set">
+    <title>Exercise Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="nav" id="nav">
+        <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+            <span class="hamburger"></span>
+        </button>
+        <h1 class="nav-title" id="navTitle">Today's Log</h1>
+    </nav>
+
+    <!-- Slide-out Menu -->
+    <div class="menu-overlay" id="menuOverlay"></div>
+    <aside class="menu" id="menu">
+        <div class="menu-header">
+            <h2>Exercise Tracker</h2>
+        </div>
+        <ul class="menu-items">
+            <li><a href="#" data-view="todaysLog" class="menu-item active">Today's Log</a></li>
+            <li><a href="#" data-view="exerciseLibrary" class="menu-item">Exercise Library</a></li>
+        </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main" id="main">
+        <!-- Today's Log View -->
+        <section class="view" id="todaysLogView">
+            <header class="view-header">
+                <h2 class="date-header" id="dateHeader"></h2>
+            </header>
+            
+            <!-- Empty State -->
+            <div class="empty-state" id="emptyState">
+                <p>No sets logged today</p>
+                <button class="btn btn-secondary" id="repeatDayBtn">
+                    <span class="icon">↻</span> Repeat a Day
+                </button>
+            </div>
+            
+            <!-- Sets List -->
+            <div class="sets-container" id="setsContainer"></div>
+            
+            <!-- New Set Form -->
+            <div class="set-form-container" id="setFormContainer" style="display: none;">
+                <form class="set-form" id="setForm">
+                    <div class="form-header">
+                        <h3>Log Set</h3>
+                        <button type="button" class="btn-icon" id="closeSetForm">✕</button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="exerciseSearch">Exercise</label>
+                        <div class="exercise-selector">
+                            <input type="text" id="exerciseSearch" placeholder="Search exercises..." autocomplete="off">
+                            <button type="button" class="btn-icon history-btn" id="historyBtn" title="View history" style="display: none;">
+                                📊
+                            </button>
+                        </div>
+                        <ul class="exercise-dropdown" id="exerciseDropdown"></ul>
+                        <input type="hidden" id="selectedExerciseId">
+                        <input type="hidden" id="selectedMetricType">
+                    </div>
+                    
+                    <!-- Dynamic Metric Fields -->
+                    <div class="metric-fields" id="metricFields"></div>
+                    
+                    <!-- RIR/RPE Toggle -->
+                    <div class="form-group effort-group">
+                        <div class="effort-toggle">
+                            <button type="button" class="effort-tab active" data-effort="rir">RIR</button>
+                            <button type="button" class="effort-tab" data-effort="rpe">RPE</button>
+                        </div>
+                        <input type="number" id="effortValue" placeholder="Optional" step="0.5">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-block" id="saveSetBtn">Save Set</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Exercise Library View -->
+        <section class="view" id="exerciseLibraryView" style="display: none;">
+            <header class="view-header">
+                <h2>Exercise Library</h2>
+            </header>
+            
+            <!-- Add Exercise Form -->
+            <form class="add-exercise-form" id="addExerciseForm">
+                <div class="form-row">
+                    <input type="text" id="newExerciseName" placeholder="New exercise name..." required>
+                    <select id="newExerciseType" required>
+                        <option value="weight_reps">Weight + Reps</option>
+                        <option value="time">Time</option>
+                        <option value="distance">Distance</option>
+                        <option value="time_distance">Time + Distance</option>
+                        <option value="weight_distance">Weight + Distance</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary">Add</button>
+                </div>
+            </form>
+            
+            <!-- Exercises List -->
+            <div class="exercises-list" id="exercisesList"></div>
+        </section>
+    </main>
+
+    <!-- Floating Action Button -->
+    <button class="fab" id="fabAdd" title="Log a set">+</button>
+
+    <!-- History Modal -->
+    <div class="modal-overlay" id="historyModalOverlay">
+        <div class="modal" id="historyModal">
+            <div class="modal-header">
+                <h3 id="historyModalTitle">Exercise History</h3>
+                <button class="btn-icon" id="closeHistoryModal">✕</button>
+            </div>
+            <div class="modal-body" id="historyModalBody">
+                <div class="skeleton-loader"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Repeat Day Modal -->
+    <div class="modal-overlay" id="repeatDayModalOverlay">
+        <div class="modal" id="repeatDayModal">
+            <div class="modal-header">
+                <h3>Select a Day to Repeat</h3>
+                <button class="btn-icon" id="closeRepeatDayModal">✕</button>
+            </div>
+            <div class="modal-body" id="repeatDayModalBody">
+                <div class="skeleton-loader"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="app.js" type="module"></script>
+</body>
+</html>
