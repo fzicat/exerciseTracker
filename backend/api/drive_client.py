@@ -1,7 +1,7 @@
 import os
 import json
 import csv
-from io import StringIO
+from io import StringIO, BytesIO
 from typing import List, Dict
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
@@ -91,17 +91,18 @@ class DriveClient:
         try:
             file_id = self._find_csv_file()
 
-            # Download file content
+            # Download file content as bytes
             request = self.service.files().get_media(fileId=file_id)
-            file_content = StringIO()
-            downloader = MediaIoBaseDownload(file_content, request)
+            file_bytes = BytesIO()
+            downloader = MediaIoBaseDownload(file_bytes, request)
 
             done = False
             while not done:
                 status, done = downloader.next_chunk()
 
-            # Parse CSV content
-            file_content.seek(0)
+            # Decode bytes to string and parse CSV
+            file_bytes.seek(0)
+            file_content = StringIO(file_bytes.read().decode('utf-8'))
             csv_reader = csv.DictReader(file_content)
 
             # Convert to list of dicts, filtering out empty rows
@@ -137,16 +138,16 @@ class DriveClient:
             # Define CSV headers (order matters)
             headers = ['Datetime', 'Exercise', 'Weight', 'Reps', 'Time', 'Distance', 'RIR']
 
-            # Create CSV content in memory
-            csv_content = StringIO()
-            csv_writer = csv.DictWriter(csv_content, fieldnames=headers)
+            # Create CSV content in memory as string
+            csv_string = StringIO()
+            csv_writer = csv.DictWriter(csv_string, fieldnames=headers)
             csv_writer.writeheader()
             csv_writer.writerows(rows)
 
-            # Upload to Google Drive (update existing file)
-            csv_content.seek(0)
+            # Convert to bytes for upload
+            csv_bytes = BytesIO(csv_string.getvalue().encode('utf-8'))
             media = MediaIoBaseUpload(
-                csv_content,
+                csv_bytes,
                 mimetype='text/csv',
                 resumable=True
             )
