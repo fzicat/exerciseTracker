@@ -9,9 +9,8 @@ from pathlib import Path
 backend_path = Path(__file__).parent.parent / "backend"
 sys.path.insert(0, str(backend_path))
 
-# Import the FastAPI app
-from api.index import app
-from mangum import Mangum
+# Import the FastAPI app from backend
+from backend.api.index import app
 
-# Create the Mangum handler for Vercel
-handler = Mangum(app, lifespan="off")
+# For Vercel, we can export the app directly as it supports ASGI
+# Vercel will automatically wrap it with the proper handler

@@ -2,7 +2,6 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional, List, Dict
 from datetime import datetime
-from contextlib import asynccontextmanager
 
 from .models import (
     Set,
@@ -15,29 +14,11 @@ from .models import (
 from .drive_client import get_drive_client
 
 
-# Global state for CSV data
+# Global state for CSV data (will be loaded on-demand for serverless)
 csv_data: List[Dict[str, str]] = []
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    """Lifespan context manager for startup and shutdown events."""
-    # Startup: Load CSV from Google Drive
-    global csv_data
-    try:
-        drive_client = get_drive_client()
-        csv_data = drive_client.read_csv()
-        print(f"Loaded {len(csv_data)} rows from Google Drive on startup")
-    except Exception as e:
-        print(f"Warning: Failed to load CSV on startup: {e}")
-        csv_data = []
-
-    yield
-
-    # Shutdown (cleanup if needed)
-
-
-app = FastAPI(lifespan=lifespan)
+app = FastAPI()
 
 # CORS middleware - allow all origins for development
 app.add_middleware(
