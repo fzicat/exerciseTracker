@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 /**
  * Format time in seconds to mm:ss.
  */
 function formatTime(seconds) {
-  if (!seconds) return '';
+  if (seconds == null) return '';
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
@@ -116,6 +116,18 @@ function SetRow({ set, isUnsaved, onEdit, onDelete, showExercise, showWeight, sh
  */
 function TodaysLog({ allSets, unsavedSets, deletedIds, onEdit, onDelete, onSave }) {
   const today = getTodayDate();
+  const [showStopwatch, setShowStopwatch] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+
+  // Timer effect for stopwatch
+  useEffect(() => {
+    if (!showStopwatch) return;
+    setElapsedSeconds(0);
+    const interval = setInterval(() => {
+      setElapsedSeconds(s => s + 1);
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [showStopwatch]);
 
   // Filter to today's sets
   const todaysSets = allSets.filter(set => {
@@ -209,6 +221,33 @@ function TodaysLog({ allSets, unsavedSets, deletedIds, onEdit, onDelete, onSave 
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Stopwatch FAB */}
+      <button
+        onClick={() => setShowStopwatch(true)}
+        className="fixed bottom-6 left-6 w-14 h-14 rounded-full flex items-center justify-center text-white text-2xl shadow-lg z-40"
+        style={{ backgroundColor: '#458588' }}
+      >
+        ⏱
+      </button>
+
+      {/* Stopwatch Modal */}
+      {showStopwatch && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+          <div style={{ backgroundColor: 'var(--surface)' }} className="rounded-lg p-8 text-center">
+            <div className="text-6xl font-mono mb-6" style={{ color: 'var(--fg)' }}>
+              {formatTime(elapsedSeconds)}
+            </div>
+            <button
+              onClick={() => setShowStopwatch(false)}
+              className="px-6 py-2 rounded font-bold"
+              style={{ backgroundColor: '#458588', color: '#fff' }}
+            >
+              Close
+            </button>
+          </div>
         </div>
       )}
     </div>
