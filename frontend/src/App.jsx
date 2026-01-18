@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { fetchSets } from './api';
+import { fetchSets, reloadData } from './api';
 import {
   getTheme,
   setTheme as saveTheme,
@@ -11,6 +11,7 @@ import {
   clearDeletedIds,
   getCsvCache,
   setCsvCache,
+  clearCsvCache,
 } from './storage';
 import { saveWorkout } from './api';
 import { useAuth } from './hooks/useAuth';
@@ -273,6 +274,27 @@ function App() {
   }
 
   /**
+   * Force reload data from backend CSV.
+   */
+  async function handleReloadData() {
+    try {
+      // Call backend to reload from Google Drive
+      await reloadData();
+
+      // Clear local cache
+      clearCsvCache();
+
+      // Reload data into app
+      await loadData();
+
+      showToast('Data reloaded successfully', 'success');
+    } catch (error) {
+      console.error('Failed to reload data:', error);
+      showToast('Failed to reload data', 'error');
+    }
+  }
+
+  /**
    * Open FAB to add new set.
    */
   function handleOpenLogForm() {
@@ -347,6 +369,7 @@ function App() {
                 onThemeChange={handleThemeChange}
                 user={user}
                 onLogout={logout}
+                onReloadData={handleReloadData}
               />
             )}
           </>

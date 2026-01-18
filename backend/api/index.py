@@ -182,6 +182,33 @@ async def get_history(exercise: str, user: UserInfo = Depends(get_current_user))
         raise HTTPException(status_code=500, detail=f"Failed to retrieve history: {str(e)}")
 
 
+@app.post("/api/reload")
+async def reload_data(user: UserInfo = Depends(get_current_user)):
+    """
+    Force reload CSV data from Google Drive.
+    Clears the in-memory cache and reloads fresh data.
+
+    Returns:
+        Success status and message
+    """
+    global csv_data
+
+    try:
+        drive_client = get_drive_client()
+        csv_data = drive_client.read_csv()
+
+        return {
+            "success": True,
+            "message": f"Data reloaded successfully. {len(csv_data)} sets loaded."
+        }
+
+    except Exception as e:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Failed to reload data: {str(e)}"
+        )
+
+
 @app.post("/api/save_workout", response_model=SaveWorkoutResponse)
 async def save_workout(request: SaveWorkoutRequest, user: UserInfo = Depends(get_current_user)):
     """

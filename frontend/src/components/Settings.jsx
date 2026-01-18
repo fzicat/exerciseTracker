@@ -1,7 +1,19 @@
+import { useState } from 'react';
+
 /**
  * Settings component - theme toggle, user info, and logout.
  */
-function Settings({ currentTheme, onThemeChange, user, onLogout }) {
+function Settings({ currentTheme, onThemeChange, user, onLogout, onReloadData }) {
+  const [isReloading, setIsReloading] = useState(false);
+
+  async function handleReload() {
+    setIsReloading(true);
+    try {
+      await onReloadData();
+    } finally {
+      setIsReloading(false);
+    }
+  }
   return (
     <div>
       <h2 className="text-2xl font-bold mb-6">Settings</h2>
@@ -89,6 +101,25 @@ function Settings({ currentTheme, onThemeChange, user, onLogout }) {
             Light
           </button>
         </div>
+      </div>
+
+      {/* Data */}
+      <div className="mb-6">
+        <h3 className="text-lg font-bold mb-3">Data</h3>
+        <button
+          onClick={handleReload}
+          disabled={isReloading}
+          className="w-full px-4 py-3 rounded font-bold transition-all disabled:opacity-50"
+          style={{
+            backgroundColor: 'var(--surface)',
+            color: 'var(--fg)',
+          }}
+        >
+          {isReloading ? 'Reloading...' : 'Reload Data from CSV'}
+        </button>
+        <p className="mt-2 text-sm" style={{ color: 'var(--gray)' }}>
+          Force a fresh reload of exercise data from Google Drive.
+        </p>
       </div>
 
       {/* App Info */}

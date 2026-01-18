@@ -140,3 +140,16 @@ export async function saveWorkout(payload) {
 
   return response;
 }
+
+/**
+ * Force reload data from the CSV file on Google Drive.
+ *
+ * @returns {Promise<Object>} Reload response with success and message
+ */
+export async function reloadData() {
+  const response = await fetchWithRetry('/api/reload', {
+    method: 'POST',
+  });
+
+  return response;
+}
