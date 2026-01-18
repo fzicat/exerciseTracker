@@ -82,6 +82,34 @@ function LogSetForm({ allSets, editingSet, onSubmit, onCancel }) {
     }
   }, [editingSet]);
 
+  // Pre-fill from last today's set when adding new set (not editing)
+  useEffect(() => {
+    if (!editingSet) {
+      const lastSet = findLastTodaySet();
+      if (lastSet) {
+        const exercise = lastSet.Exercise || lastSet.exercise;
+        if (exercise) {
+          setExerciseInput(exercise);
+          setSelectedExercise(exercise);
+        }
+        if (lastSet.Weight || lastSet.weight) {
+          setWeight(lastSet.Weight || lastSet.weight);
+        }
+        if (lastSet.Reps || lastSet.reps) {
+          setReps(lastSet.Reps || lastSet.reps);
+        }
+        if (lastSet.Time || lastSet.time) {
+          const timeValue = parseInt(lastSet.Time || lastSet.time);
+          setTimeInput(formatSecondsToMMSS(timeValue));
+        }
+        if (lastSet.Distance || lastSet.distance) {
+          setDistance(lastSet.Distance || lastSet.distance);
+        }
+        // RIR intentionally not pre-filled
+      }
+    }
+  }, []); // Run once on mount
+
   // Update filtered exercises when input changes
   useEffect(() => {
     if (exerciseInput) {
@@ -154,6 +182,28 @@ function LogSetForm({ allSets, editingSet, onSubmit, onCancel }) {
     });
 
     return exerciseSets[0];
+  }
+
+  /**
+   * Find the last set entered today.
+   */
+  function findLastTodaySet() {
+    const today = new Date().toISOString().split('T')[0];
+    const todaysSets = allSets.filter(set => {
+      const datetime = set.Datetime || set.datetime;
+      return datetime && datetime.startsWith(today);
+    });
+
+    if (todaysSets.length === 0) return null;
+
+    // Sort by datetime descending to get the most recent
+    todaysSets.sort((a, b) => {
+      const aTime = a.Datetime || a.datetime;
+      const bTime = b.Datetime || b.datetime;
+      return bTime.localeCompare(aTime);
+    });
+
+    return todaysSets[0];
   }
 
   /**
