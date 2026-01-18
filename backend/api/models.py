@@ -8,7 +8,7 @@ class Set(BaseModel):
 
     datetime: str  # ISO 8601 format
     exercise: str
-    weight: Optional[float] = None
+    weight: Optional[int] = None
     reps: Optional[int] = None
     time: Optional[int] = None  # In seconds
     distance: Optional[float] = None
@@ -41,18 +41,18 @@ class Set(BaseModel):
             )
         return self
 
-    @field_validator('weight', 'distance')
+    @field_validator('distance')
     @classmethod
     def validate_positive_float(cls, v: Optional[float]) -> Optional[float]:
-        """Ensure weight and distance are positive if provided."""
+        """Ensure distance is positive if provided."""
         if v is not None and v <= 0:
             raise ValueError('Value must be positive')
         return v
 
-    @field_validator('reps', 'time', 'rir')
+    @field_validator('weight', 'reps', 'time', 'rir')
     @classmethod
     def validate_positive_int(cls, v: Optional[int]) -> Optional[int]:
-        """Ensure reps, time, and rir are positive if provided."""
+        """Ensure weight, reps, time, and rir are positive if provided."""
         if v is not None and v <= 0:
             raise ValueError('Value must be positive')
         return v

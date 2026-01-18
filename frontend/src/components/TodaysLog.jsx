@@ -15,18 +15,23 @@ function formatTime(seconds) {
  */
 function formatTimestamp(datetime) {
   if (!datetime) return '';
-  const date = new Date(datetime);
+  // Handle "2026-01-18 16:51:33" format by replacing space with T for parsing
+  const normalizedDatetime = datetime.replace(' ', 'T');
+  const date = new Date(normalizedDatetime);
   const hours = date.getHours().toString().padStart(2, '0');
   const minutes = date.getMinutes().toString().padStart(2, '0');
   return `${hours}:${minutes}`;
 }
 
 /**
- * Get today's date in YYYY-MM-DD format.
+ * Get today's date in YYYY-MM-DD format (local time).
  */
 function getTodayDate() {
   const today = new Date();
-  return today.toISOString().split('T')[0];
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }
 
 /**

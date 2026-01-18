@@ -17,7 +17,8 @@ function formatTime(seconds) {
  */
 function formatDate(datetime) {
   if (!datetime) return '';
-  return datetime.split('T')[0];
+  // Handle both "2026-01-18 16:51:33" and "2026-01-18T16:51:33.559Z" formats
+  return datetime.split(/[T ]/)[0];
 }
 
 /**

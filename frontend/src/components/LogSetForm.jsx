@@ -41,6 +41,19 @@ function formatSecondsToMMSS(seconds) {
 }
 
 /**
+ * Format date to local datetime string: YYYY-MM-DD HH:MM:SS
+ */
+function formatLocalDateTime(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const seconds = String(date.getSeconds()).padStart(2, '0');
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`;
+}
+
+/**
  * LogSetForm component - modal form for logging/editing sets.
  */
 function LogSetForm({ allSets, editingSet, onSubmit, onCancel }) {
@@ -188,7 +201,8 @@ function LogSetForm({ allSets, editingSet, onSubmit, onCancel }) {
    * Find the last set entered today.
    */
   function findLastTodaySet() {
-    const today = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const todaysSets = allSets.filter(set => {
       const datetime = set.Datetime || set.datetime;
       return datetime && datetime.startsWith(today);
@@ -218,7 +232,7 @@ function LogSetForm({ allSets, editingSet, onSubmit, onCancel }) {
     }
 
     // At least one metric required
-    const hasWeight = weight && parseFloat(weight) > 0;
+    const hasWeight = weight && parseInt(weight) > 0;
     const hasReps = reps && parseInt(reps) > 0;
     const hasTime = timeInput && parseTimeInput(timeInput);
     const hasDistance = distance && parseFloat(distance) > 0;
@@ -245,9 +259,9 @@ function LogSetForm({ allSets, editingSet, onSubmit, onCancel }) {
     if (!validate()) return;
 
     const newSet = {
-      datetime: editingSet ? (editingSet.Datetime || editingSet.datetime) : new Date().toISOString(),
+      datetime: editingSet ? (editingSet.Datetime || editingSet.datetime) : formatLocalDateTime(new Date()),
       exercise: exerciseInput.trim(),
-      weight: weight ? parseFloat(weight) : null,
+      weight: weight ? parseInt(weight) : null,
       reps: reps ? parseInt(reps) : null,
       time: timeInput ? parseTimeInput(timeInput) : null,
       distance: distance ? parseFloat(distance) : null,
@@ -342,7 +356,6 @@ function LogSetForm({ allSets, editingSet, onSubmit, onCancel }) {
                 <label className="block text-sm font-bold mb-1">Weight (lbs)</label>
                 <input
                   type="number"
-                  step="0.1"
                   value={weight}
                   onChange={(e) => setWeight(e.target.value)}
                   className="w-full px-3 py-2 rounded"
