@@ -8,6 +8,8 @@ const KEYS = {
   UNSAVED_SETS: 'unsaved_sets',
   DELETED_IDS: 'deleted_ids',
   CSV_CACHE: 'csv_cache',
+  AUTH_TOKEN: 'auth_token',
+  USER_INFO: 'user_info',
 };
 
 /**
@@ -161,4 +163,60 @@ export function setCsvCache(data) {
  */
 export function clearCsvCache() {
   localStorage.removeItem(KEYS.CSV_CACHE);
+}
+
+// ========== Auth Token ==========
+
+/**
+ * Get auth token from localStorage.
+ * @returns {string|null} Auth token or null
+ */
+export function getAuthToken() {
+  return localStorage.getItem(KEYS.AUTH_TOKEN);
+}
+
+/**
+ * Set auth token in localStorage.
+ * @param {string} token - Auth token
+ */
+export function setAuthToken(token) {
+  safeWrite(KEYS.AUTH_TOKEN, token);
+}
+
+/**
+ * Clear auth token from localStorage.
+ */
+export function clearAuthToken() {
+  localStorage.removeItem(KEYS.AUTH_TOKEN);
+}
+
+// ========== User Info ==========
+
+/**
+ * Get user info from localStorage.
+ * @returns {Object|null} User info object or null
+ */
+export function getUserInfo() {
+  try {
+    const data = localStorage.getItem(KEYS.USER_INFO);
+    return data ? JSON.parse(data) : null;
+  } catch (e) {
+    console.error('Failed to parse user info:', e);
+    return null;
+  }
+}
+
+/**
+ * Set user info in localStorage.
+ * @param {Object} userInfo - User info object with email, name, picture
+ */
+export function setUserInfo(userInfo) {
+  safeWrite(KEYS.USER_INFO, JSON.stringify(userInfo));
+}
+
+/**
+ * Clear user info from localStorage.
+ */
+export function clearUserInfo() {
+  localStorage.removeItem(KEYS.USER_INFO);
 }

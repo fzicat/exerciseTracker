@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from typing import Optional, List, Dict
 from datetime import datetime
@@ -12,6 +12,7 @@ from .models import (
     HistoryResponse
 )
 from .drive_client import get_drive_client
+from .auth import get_current_user, UserInfo
 
 
 # Global state for CSV data (will be loaded on-demand for serverless)
@@ -36,8 +37,29 @@ async def root():
     return {"status": "ok", "message": "Exercise Logger API"}
 
 
+@app.get("/api/auth/verify")
+async def verify_auth(user: UserInfo = Depends(get_current_user)):
+    """
+    Verify authentication and return user info.
+
+    Returns:
+        User information if authenticated
+    """
+    return {
+        "authenticated": True,
+        "user": {
+            "email": user.email,
+            "name": user.name,
+            "picture": user.picture,
+        }
+    }
+
+
 @app.get("/api/sets", response_model=SetListResponse)
-async def get_sets(date: Optional[str] = Query(None, description="Filter by date (YYYY-MM-DD)")):
+async def get_sets(
+    date: Optional[str] = Query(None, description="Filter by date (YYYY-MM-DD)"),
+    user: UserInfo = Depends(get_current_user)
+):
     """
     Get all sets, optionally filtered by date.
 
@@ -76,7 +98,7 @@ async def get_sets(date: Optional[str] = Query(None, description="Filter by date
 
 
 @app.get("/api/exercises", response_model=ExerciseListResponse)
-async def get_exercises():
+async def get_exercises(user: UserInfo = Depends(get_current_user)):
     """
     Get list of unique exercise names, sorted by most recently used.
 
@@ -124,7 +146,7 @@ async def get_exercises():
 
 
 @app.get("/api/history/{exercise}", response_model=HistoryResponse)
-async def get_history(exercise: str):
+async def get_history(exercise: str, user: UserInfo = Depends(get_current_user)):
     """
     Get last 10 sets for a specific exercise.
 
@@ -161,7 +183,7 @@ async def get_history(exercise: str):
 
 
 @app.post("/api/save_workout", response_model=SaveWorkoutResponse)
-async def save_workout(request: SaveWorkoutRequest):
+async def save_workout(request: SaveWorkoutRequest, user: UserInfo = Depends(get_current_user)):
     """
     Save workout changes to Google Drive CSV.
 

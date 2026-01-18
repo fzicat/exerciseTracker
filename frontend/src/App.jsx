@@ -13,13 +13,24 @@ import {
   setCsvCache,
 } from './storage';
 import { saveWorkout } from './api';
+import { useAuth } from './hooks/useAuth';
 import HamburgerMenu from './components/HamburgerMenu';
 import TodaysLog from './components/TodaysLog';
 import Settings from './components/Settings';
 import LogSetForm from './components/LogSetForm';
 import Toast from './components/Toast';
+import LoginScreen from './components/LoginScreen';
 
 function App() {
+  // Auth state
+  const {
+    isAuthenticated,
+    user,
+    loading: authLoading,
+    logout,
+    initializeGoogleSignIn,
+  } = useAuth();
+
   // State
   const [theme, setThemeState] = useState('dark');
   const [allSets, setAllSets] = useState([]);
@@ -32,11 +43,17 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  // Load data on mount
+  // Load theme on mount
   useEffect(() => {
-    loadData();
     loadTheme();
   }, []);
+
+  // Load data when authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      loadData();
+    }
+  }, [isAuthenticated]);
 
   // Apply theme to DOM
   useEffect(() => {
@@ -271,6 +288,29 @@ function App() {
     setEditingSet(null);
   }
 
+  // Show loading spinner during auth check
+  if (authLoading) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ backgroundColor: 'var(--bg)', color: 'var(--fg)' }}
+      >
+        <div className="text-center">
+          <div
+            className="w-8 h-8 border-4 rounded-full animate-spin mx-auto mb-4"
+            style={{ borderColor: 'var(--gray)', borderTopColor: 'var(--accent)' }}
+          ></div>
+          <p style={{ color: 'var(--gray)' }}>Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show login screen if not authenticated
+  if (!isAuthenticated) {
+    return <LoginScreen onInitializeGoogleSignIn={initializeGoogleSignIn} />;
+  }
+
   return (
     <div className="min-h-screen" style={{ backgroundColor: 'var(--bg)', color: 'var(--fg)' }}>
       {/* Hamburger Menu */}
@@ -302,7 +342,12 @@ function App() {
             )}
 
             {currentView === 'settings' && (
-              <Settings currentTheme={theme} onThemeChange={handleThemeChange} />
+              <Settings
+                currentTheme={theme}
+                onThemeChange={handleThemeChange}
+                user={user}
+                onLogout={logout}
+              />
             )}
           </>
         )}

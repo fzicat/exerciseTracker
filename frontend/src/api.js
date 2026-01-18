@@ -1,7 +1,9 @@
 /**
  * API client for backend communication.
- * Handles retries and error responses.
+ * Handles retries, authentication, and error responses.
  */
+
+import { getAuthToken, clearAuthToken, clearUserInfo } from './storage';
 
 const MAX_RETRIES = 3;
 const RETRY_DELAY = 1000; // 1 second
@@ -12,13 +14,46 @@ const RETRY_DELAY = 1000; // 1 second
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 /**
- * Generic fetch wrapper with retry logic.
+ * Dispatch auth error event to trigger logout.
+ */
+function dispatchAuthError() {
+  window.dispatchEvent(new CustomEvent('auth-error'));
+}
+
+/**
+ * Get authorization headers if token exists.
+ */
+function getAuthHeaders() {
+  const token = getAuthToken();
+  if (token) {
+    return { 'Authorization': `Bearer ${token}` };
+  }
+  return {};
+}
+
+/**
+ * Generic fetch wrapper with retry logic and auth handling.
  */
 async function fetchWithRetry(url, options = {}, retries = MAX_RETRIES) {
   try {
-    const response = await fetch(url, options);
+    // Merge auth headers with existing headers
+    const headers = {
+      ...options.headers,
+      ...getAuthHeaders(),
+    };
 
-    // Handle HTTP errors
+    const response = await fetch(url, { ...options, headers });
+
+    // Handle auth errors
+    if (response.status === 401 || response.status === 403) {
+      clearAuthToken();
+      clearUserInfo();
+      dispatchAuthError();
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.detail || 'Authentication failed');
+    }
+
+    // Handle other HTTP errors
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(errorData.detail || `HTTP ${response.status}: ${response.statusText}`);
@@ -39,6 +74,16 @@ async function fetchWithRetry(url, options = {}, retries = MAX_RETRIES) {
     // No more retries or non-network error
     throw error;
   }
+}
+
+/**
+ * Verify authentication with backend.
+ *
+ * @returns {Promise<Object>} User info if authenticated
+ */
+export async function verifyAuth() {
+  const response = await fetchWithRetry('/api/auth/verify');
+  return response;
 }
 
 /**
