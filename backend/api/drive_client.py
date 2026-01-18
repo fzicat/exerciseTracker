@@ -105,12 +105,14 @@ class DriveClient:
             file_content = StringIO(file_bytes.read().decode('utf-8'))
             csv_reader = csv.DictReader(file_content)
 
-            # Convert to list of dicts, filtering out empty rows
+            # Convert to list of dicts, filtering out empty rows and None keys
             rows = []
             for row in csv_reader:
                 # Skip rows where all values are empty
-                if any(value.strip() for value in row.values()):
-                    rows.append(row)
+                if any(value.strip() for value in row.values() if value):
+                    # Filter out None keys (from trailing commas in CSV)
+                    clean_row = {k: v for k, v in row.items() if k is not None}
+                    rows.append(clean_row)
 
             return rows
 

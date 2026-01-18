@@ -27,7 +27,9 @@ class Set(BaseModel):
     def validate_datetime(cls, v: str) -> str:
         """Ensure datetime is in valid ISO 8601 format."""
         try:
-            datetime.fromisoformat(v.replace('Z', '+00:00'))
+            # Replace space with T for Python < 3.11 compatibility
+            normalized = v.replace(' ', 'T').replace('Z', '+00:00')
+            datetime.fromisoformat(normalized)
         except ValueError:
             raise ValueError('Datetime must be in ISO 8601 format')
         return v
