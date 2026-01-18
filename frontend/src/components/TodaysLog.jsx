@@ -32,7 +32,7 @@ function getTodayDate() {
 /**
  * SetRow component with swipe-to-delete functionality.
  */
-function SetRow({ set, isUnsaved, onEdit, onDelete }) {
+function SetRow({ set, isUnsaved, onEdit, onDelete, showExercise, showWeight, showReps, showTime, showDistance, showRir }) {
   const [swipeX, setSwipeX] = useState(0);
   const [touchStart, setTouchStart] = useState(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -65,6 +65,7 @@ function SetRow({ set, isUnsaved, onEdit, onDelete }) {
   };
 
   const datetime = set.Datetime || set.datetime;
+  const exercise = set.Exercise || set.exercise;
   const weight = set.Weight || set.weight;
   const reps = set.Reps || set.reps;
   const time = set.Time || set.time;
@@ -78,17 +79,19 @@ function SetRow({ set, isUnsaved, onEdit, onDelete }) {
         borderColor: 'var(--gray)',
         transform: `translateX(${swipeX}px)`,
         transition: swipeX === 0 ? 'transform 0.2s' : 'none',
+        position: 'relative',
       }}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onClick={() => !showDeleteConfirm && onEdit(datetime)}
     >
-      <td className="py-2 px-3 text-sm">{weight || '-'}</td>
-      <td className="py-2 px-3 text-sm">{reps || '-'}</td>
-      <td className="py-2 px-3 text-sm">{time ? formatTime(parseInt(time)) : '-'}</td>
-      <td className="py-2 px-3 text-sm">{distance || '-'}</td>
-      <td className="py-2 px-3 text-sm">{rir || '-'}</td>
+      {showExercise && <td className="py-2 px-3 text-sm font-medium" style={{ color: 'var(--accent)' }}>{exercise}</td>}
+      {showWeight && <td className="py-2 px-3 text-sm">{weight || '-'}</td>}
+      {showReps && <td className="py-2 px-3 text-sm">{reps || '-'}</td>}
+      {showTime && <td className="py-2 px-3 text-sm">{time ? formatTime(parseInt(time)) : '-'}</td>}
+      {showDistance && <td className="py-2 px-3 text-sm">{distance || '-'}</td>}
+      {showRir && <td className="py-2 px-3 text-sm">{rir || '-'}</td>}
       <td className="py-2 px-3 text-sm text-gray-400">{formatTimestamp(datetime)}</td>
       {showDeleteConfirm && (
         <td className="absolute right-0 top-0 h-full">
@@ -109,56 +112,7 @@ function SetRow({ set, isUnsaved, onEdit, onDelete }) {
 }
 
 /**
- * ExerciseGroup component.
- */
-function ExerciseGroup({ exercise, sets, unsavedSetIds, onEdit, onDelete }) {
-  // Determine which columns to show based on data
-  const hasWeight = sets.some(s => s.Weight || s.weight);
-  const hasReps = sets.some(s => s.Reps || s.reps);
-  const hasTime = sets.some(s => s.Time || s.time);
-  const hasDistance = sets.some(s => s.Distance || s.distance);
-  const hasRir = sets.some(s => s.RIR || s.rir);
-
-  return (
-    <div className="mb-6">
-      <h3 className="text-xl font-bold mb-2" style={{ color: 'var(--accent)' }}>
-        {exercise}
-      </h3>
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b-2" style={{ borderColor: 'var(--accent)' }}>
-              {hasWeight && <th className="py-2 px-3 text-left text-sm">Weight</th>}
-              {hasReps && <th className="py-2 px-3 text-left text-sm">Reps</th>}
-              {hasTime && <th className="py-2 px-3 text-left text-sm">Time</th>}
-              {hasDistance && <th className="py-2 px-3 text-left text-sm">Dist</th>}
-              {hasRir && <th className="py-2 px-3 text-left text-sm">RIR</th>}
-              <th className="py-2 px-3 text-left text-sm">Time</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sets.map((set, idx) => {
-              const datetime = set.Datetime || set.datetime;
-              const isUnsaved = unsavedSetIds.has(datetime);
-              return (
-                <SetRow
-                  key={idx}
-                  set={set}
-                  isUnsaved={isUnsaved}
-                  onEdit={onEdit}
-                  onDelete={onDelete}
-                />
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-/**
- * TodaysLog component - displays all sets for today grouped by exercise.
+ * TodaysLog component - displays all sets for today in a single table.
  */
 function TodaysLog({ allSets, unsavedSets, deletedIds, onEdit, onDelete, onSave }) {
   const today = getTodayDate();
@@ -169,31 +123,10 @@ function TodaysLog({ allSets, unsavedSets, deletedIds, onEdit, onDelete, onSave 
     return datetime && datetime.startsWith(today);
   });
 
-  // Group by exercise
-  const groupedByExercise = {};
-  todaysSets.forEach(set => {
-    const exercise = set.Exercise || set.exercise;
-    if (!groupedByExercise[exercise]) {
-      groupedByExercise[exercise] = [];
-    }
-    groupedByExercise[exercise].push(set);
-  });
-
-  // Sort each group by datetime
-  Object.keys(groupedByExercise).forEach(exercise => {
-    groupedByExercise[exercise].sort((a, b) => {
-      const aTime = a.Datetime || a.datetime;
-      const bTime = b.Datetime || b.datetime;
-      return aTime.localeCompare(bTime);
-    });
-  });
-
-  // Sort exercises by first set datetime
-  const sortedExercises = Object.keys(groupedByExercise).sort((a, b) => {
-    const aFirstSet = groupedByExercise[a][0];
-    const bFirstSet = groupedByExercise[b][0];
-    const aTime = aFirstSet.Datetime || aFirstSet.datetime;
-    const bTime = bFirstSet.Datetime || bFirstSet.datetime;
+  // Sort by datetime (chronological order)
+  const sortedSets = [...todaysSets].sort((a, b) => {
+    const aTime = a.Datetime || a.datetime;
+    const bTime = b.Datetime || b.datetime;
     return aTime.localeCompare(bTime);
   });
 
@@ -203,6 +136,14 @@ function TodaysLog({ allSets, unsavedSets, deletedIds, onEdit, onDelete, onSave 
   );
 
   const unsavedCount = unsavedSets.length + deletedIds.length;
+
+  // Determine which columns to show based on ALL sets
+  const showExercise = true; // Always show exercise column
+  const showWeight = sortedSets.some(s => s.Weight || s.weight);
+  const showReps = sortedSets.some(s => s.Reps || s.reps);
+  const showTime = sortedSets.some(s => s.Time || s.time);
+  const showDistance = sortedSets.some(s => s.Distance || s.distance);
+  const showRir = sortedSets.some(s => s.RIR || s.rir);
 
   return (
     <div>
@@ -226,23 +167,49 @@ function TodaysLog({ allSets, unsavedSets, deletedIds, onEdit, onDelete, onSave 
         )}
       </div>
 
-      {/* Exercise Groups */}
-      {sortedExercises.length === 0 ? (
+      {/* Single Table with All Sets */}
+      {sortedSets.length === 0 ? (
         <div className="text-center mt-12" style={{ color: 'var(--gray)' }}>
           <p className="text-lg">No sets logged today.</p>
           <p className="mt-2">Tap + to start.</p>
         </div>
       ) : (
-        sortedExercises.map(exercise => (
-          <ExerciseGroup
-            key={exercise}
-            exercise={exercise}
-            sets={groupedByExercise[exercise]}
-            unsavedSetIds={unsavedSetIds}
-            onEdit={onEdit}
-            onDelete={onDelete}
-          />
-        ))
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b-2" style={{ borderColor: 'var(--accent)' }}>
+                {showExercise && <th className="py-2 px-3 text-left text-sm">Exercise</th>}
+                {showWeight && <th className="py-2 px-3 text-left text-sm">Weight</th>}
+                {showReps && <th className="py-2 px-3 text-left text-sm">Reps</th>}
+                {showTime && <th className="py-2 px-3 text-left text-sm">Time</th>}
+                {showDistance && <th className="py-2 px-3 text-left text-sm">Dist</th>}
+                {showRir && <th className="py-2 px-3 text-left text-sm">RIR</th>}
+                <th className="py-2 px-3 text-left text-sm">Time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sortedSets.map((set, idx) => {
+                const datetime = set.Datetime || set.datetime;
+                const isUnsaved = unsavedSetIds.has(datetime);
+                return (
+                  <SetRow
+                    key={idx}
+                    set={set}
+                    isUnsaved={isUnsaved}
+                    onEdit={onEdit}
+                    onDelete={onDelete}
+                    showExercise={showExercise}
+                    showWeight={showWeight}
+                    showReps={showReps}
+                    showTime={showTime}
+                    showDistance={showDistance}
+                    showRir={showRir}
+                  />
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
